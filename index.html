@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Keuangan</title>
+<meta name="description" content="Catatan pendapatan, pemasukan, dan pengeluaran bulanan. Data tersimpan lokal di perangkat.">
+<meta name="theme-color" id="themeColor" content="#F7F3E6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Keuangan">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app" id="app">
+  <header class="topbar">
+    <h1 class="brand">
+      <svg class="leaf" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C10 4 4 10 4 20c10 0 16-6 16-16Z" fill="currentColor"/><path d="M4 20C7 14 11 10 17 7" fill="none" stroke="var(--bg)" stroke-width="1.6" stroke-linecap="round"/></svg>
+      Keuangan
+    </h1>
+    <button type="button" class="theme-toggle" id="themeToggle" aria-label="Ganti mode terang/gelap">
+      <span id="themeIcon" aria-hidden="true">☾</span><span id="themeLabel">Dark</span>
+    </button>
+  </header>
+
+  <nav class="month-nav" aria-label="Pindah bulan">
+    <button type="button" class="month-btn" id="prevMonth" aria-label="Bulan sebelumnya">‹</button>
+    <button type="button" class="month-label" id="monthLabel" title="Ketuk untuk ke bulan ini">—</button>
+    <button type="button" class="month-btn" id="nextMonth" aria-label="Bulan berikutnya">›</button>
+  </nav>
+
+  <section class="card summary" aria-label="Ringkasan bulan">
+    <p class="summary-label">Sisa Pendapatan</p>
+    <p class="summary-amount">
+      <span id="sisaAmount">Rp0</span>
+      <svg class="leaf leaf-big" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C10 4 4 10 4 20c10 0 16-6 16-16Z" fill="currentColor"/><path d="M4 20C7 14 11 10 17 7" fill="none" stroke="var(--card)" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </p>
+    <div class="summary-grid">
+      <button type="button" class="summary-item summary-edit" id="editMainIncome">
+        <span class="summary-item-label">Pendapatan Utama <span aria-hidden="true">✎</span></span>
+        <span class="summary-item-value" id="mainIncomeValue">Rp0</span>
+      </button>
+      <div class="summary-item">
+        <span class="summary-item-label">Pemasukan</span>
+        <span class="summary-item-value income-text" id="incomeValue">+Rp0</span>
+      </div>
+      <div class="summary-item">
+        <span class="summary-item-label">Pengeluaran</span>
+        <span class="summary-item-value expense-text" id="expenseValue">−Rp0</span>
+      </div>
+      <div class="summary-item" id="todayItem">
+        <span class="summary-item-label">Hari ini</span>
+        <span class="summary-item-value" id="todayValue">+Rp0 · −Rp0</span>
+      </div>
+    </div>
+  </section>
+
+  <button type="button" class="export-btn" id="exportBtn">
+    <span aria-hidden="true">⤓</span> <span id="exportLabel">Export spreadsheet (.xlsx)</span>
+  </button>
+  <div class="backup-row">
+    <button type="button" class="backup-btn" id="backupBtn">Cadangan JSON</button>
+    <button type="button" class="backup-btn" id="restoreBtn">Pulihkan cadangan</button>
+    <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+  </div>
+
+  <section class="card list-card" aria-label="Riwayat transaksi">
+    <div class="list-tools">
+      <label class="search-box">
+        <span aria-hidden="true">⌕</span>
+        <input type="search" id="searchInput" placeholder="Cari notes atau kategori" autocomplete="off">
+      </label>
+      <div class="filter-row" role="group" aria-label="Filter jenis">
+        <button type="button" class="filter-btn is-active" data-filter="all">Semua</button>
+        <button type="button" class="filter-btn" data-filter="income">Pemasukan</button>
+        <button type="button" class="filter-btn" data-filter="expense">Pengeluaran</button>
+      </div>
+    </div>
+    <h2 class="list-title">Terbaru</h2>
+    <ul class="tx-list" id="txList"></ul>
+    <p class="empty" id="emptyState">Belum ada catatan di bulan ini.</p>
+  </section>
+</main>
+
+<footer class="bottom-bar">
+  <button type="button" class="big-btn btn-income" id="addIncomeBtn">+ Pemasukan</button>
+  <button type="button" class="big-btn btn-expense" id="addExpenseBtn">− Pengeluaran</button>
+</footer>
+
+<div class="sheet-backdrop" id="sheetBackdrop" hidden>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">Catat pengeluaran</h2>
+      <button type="button" class="sheet-close" id="sheetClose" aria-label="Tutup">×</button>
+    </div>
+
+    <form id="txForm" novalidate>
+      <div class="type-row" id="typeRow" role="group" aria-label="Jenis transaksi">
+        <button type="button" class="type-btn type-income" data-type="income">+ Pemasukan</button>
+        <button type="button" class="type-btn type-expense" data-type="expense">− Pengeluaran</button>
+      </div>
+
+      <label class="field">
+        <span>Nominal (Rp)</span>
+        <input type="text" id="amountInput" inputmode="numeric" autocomplete="off" placeholder="0">
+      </label>
+
+      <div class="field-row" id="txFields">
+        <label class="field">
+          <span>Tanggal</span>
+          <input type="date" id="dateInput">
+        </label>
+        <label class="field">
+          <span>Kategori</span>
+          <select id="categoryInput"></select>
+        </label>
+      </div>
+
+      <label class="field" id="notesField">
+        <span>Notes <em>(wajib)</em></span>
+        <input type="text" id="notesInput" autocomplete="off" placeholder="Contoh: jajan, kuota, bensin">
+      </label>
+
+      <p class="form-error" id="formError" role="alert" hidden></p>
+
+      <button type="submit" class="save-btn" id="saveBtn">Simpan pengeluaran</button>
+      <button type="button" class="delete-btn" id="deleteBtn" hidden>Hapus transaksi</button>
+    </form>
+  </section>
+</div>
+
+<p class="toast" id="toast" role="status" hidden></p>
+
+<script src="xlsx.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
